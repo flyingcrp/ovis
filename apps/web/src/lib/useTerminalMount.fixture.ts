@@ -385,6 +385,7 @@ export function terminalMountHarness() {
       t: (text) => text,
       tRef: ref((text: string) => text),
       termRef,
+      minColsRef: ref(0),
       terminalFontSize: 13,
       updateSettings: noop,
       uploadFileRef: ref(async () => ""),

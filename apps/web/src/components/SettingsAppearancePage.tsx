@@ -4,7 +4,7 @@ import { ALargeSmall, ArrowDownUp, ChevronLeft, ChevronRight, CircleDot, FileTex
 import { Markdown } from "./Markdown.tsx";
 import { chatFontSize, MARKDOWN_STYLES, useSettings, uiFontSize, type MarkdownStyle } from "../lib/settings.ts";
 import { DEFAULT_SETTINGS, WORKING_STYLES, type WorkingStyle } from "../lib/settings-model.ts";
-import { CHAT_FONT_MAX, CHAT_FONT_MIN, TERMINAL_FONT_MAX, TERMINAL_FONT_MIN } from "../lib/settings-sanitize.ts";
+import { CHAT_FONT_MAX, CHAT_FONT_MIN, TERMINAL_FONT_MAX, TERMINAL_FONT_MIN, TERMINAL_MIN_COLS } from "../lib/settings-sanitize.ts";
 import { WorkingSpark, WorkingWool } from "./WorkingSpark.tsx";
 import { isThemeId, pickTheme, rowFor, THEME_IDS, type Mode, type ThemeId } from "../lib/themes.ts";
 import { chosenTheme, customRow, customRowId, type CustomTheme } from "../lib/customThemes.ts";
@@ -340,6 +340,10 @@ export function AppearancePage() {
           <FontFamilyInput value={settings.terminalFontFamily} label={t("Terminal font")} fixedWidthFor="terminal" onCommit={(terminalFontFamily) => update({ terminalFontFamily })} />
           <Stepper label={t("Terminal font size")} value={settings.terminalFontSize} text={`${settings.terminalFontSize}px`} min={TERMINAL_FONT_MIN} max={TERMINAL_FONT_MAX} decreaseLabel={t("Decrease terminal font size")} increaseLabel={t("Increase terminal font size")} onChange={(terminalFontSize) => update({ terminalFontSize })} unit="px" range={t("Enter {min}–{max}px", { min: TERMINAL_FONT_MIN, max: TERMINAL_FONT_MAX })} />
         </span>
+      </SettingsRow>
+      <SettingsRow icon={SquareTerminal} label={t("Terminal width")} description={t("Choose a minimum number of columns on this device to show longer status lines. In the pane menu, wrap wide rows or keep the original width and swipe sideways.")} wide reset={["terminalMinCols"]}>
+        <Segmented label={t("Terminal width")} value={String(settings.terminalMinCols)} onChange={(value) => update({ terminalMinCols: Number(value) })}
+          options={TERMINAL_MIN_COLS.map((cols) => ({ value: String(cols), label: cols === 0 ? t("Fit screen") : String(cols) }))} />
       </SettingsRow>
       <SettingsRow icon={MessageSquare} label={t("Chat font")} description={t("The font and text size of chat messages and the message box; code keeps its monospace font. Names are separated by commas and the first one this device has is used.")} keywords={`${t("Chat font size")} ${t("Messages, code, prompt cards and the message box in the chat view")}`} wide reset={["chatFontFamily", "chatFontSize"]}>
         <span className="settings-font-size">

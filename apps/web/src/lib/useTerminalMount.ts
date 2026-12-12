@@ -94,7 +94,7 @@ export interface TerminalMountDeps {
   machineId: string;
   machineSessions: MachineSessionRegistry | null;
   mirroredRef: RefObject<boolean | null>;
-  mirrorWrapRef: RefObject<boolean>;
+  mirrorWrapRef: RefObject<boolean | "shrink">;
   modifiersRef: RefObject<StickyModifiers>;
   modifyOtherKeysRef: RefObject<number>;
   noteClipboard: (note: string) => void;
@@ -175,6 +175,7 @@ export interface TerminalMountDeps {
   t: Translate;
   tRef: RefObject<Translate>;
   termRef: RefObject<GhosttyTerminal | null>;
+  minColsRef: RefObject<number>;
   terminalFontSize: number;
   updateSettings: (patch: Partial<Settings>) => void;
   uploadFileRef: RefObject<(pane: string, image: Blob) => Promise<string>>;
@@ -273,12 +274,18 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
       const term = new GhosttyTerminal(termOptions);
       fitLineHeight(term);
       const fit = term.fitter();
-      const fitGrid = fit.fit.bind(fit);
+      const measure = fit.proposeDimensions.bind(fit);
+      fit.proposeDimensions = () => {
+        const grid = measure();
+        if (grid) grid.cols = Math.max(grid.cols, deps.minColsRef.current);
+        return grid;
+      };
       fit.fit = (): void => {
         if (followRef.current) return;
         term.options.fontSize = baseFontRef.current;
         fitLineHeight(term);
-        fitGrid();
+        const grid = fit.proposeDimensions();
+        if (grid) term.resize(grid.cols, grid.rows);
       };
       // libghostty's OSC 8 hyperlinks, first: where a hyperlink's label is an address too, its target is what opens, as with
       // xterm's own provider
@@ -315,7 +322,9 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
       syncInputViewport();
       host.addEventListener("scroll", syncInputViewport, { passive: true });
       const inputViewportResize = term.onResize(syncInputViewport);
-      const frameResize = term.onResize(() => frameGateRef.current.resized());
+      const showGridSize = (): void => { host.dataset["gridSize"] = `${term.cols} × ${term.rows}`; };
+      showGridSize();
+      const frameResize = term.onResize(() => { showGridSize(); frameGateRef.current.resized(); });
       const inputScreenResize = new ResizeObserver(syncInputViewport);
       const inputScreen = term.element?.querySelector<HTMLElement>(".xterm-screen");
       if (inputScreen) inputScreenResize.observe(inputScreen);
@@ -430,10 +439,11 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
       };
       const wideOwner = {};
       const fold = createTerminalFold(term, host, {
-        foreign: () => (fixedGridRef.current || observeRef.current || m.keyboardHeld || keepsCoreGrid()) && !followRef.current,
+        foreign: () => (deps.minColsRef.current > 0 || fixedGridRef.current || observeRef.current || m.keyboardHeld || keepsCoreGrid()) && !followRef.current,
         wrap: () => mirrorWrapRef.current,
         onWide: (wide) => {
           const current = paneRef.current;
+          host.toggleAttribute("data-wide-grid", wide);
           wideGrids.set(wideOwner, wide && current ? wideGridKey(machineId, current) : null);
         },
         onDrawn: () => {
@@ -471,7 +481,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
       // asked on every write (followCursor): the pointer is the component's own reading, so a desktop asks no media query
       const prefersNativeScroll = (): boolean => coarseRef.current
         && ((window.matchMedia?.("(max-width: 768px)").matches ?? false) || /Android|iPhone|iPad/i.test(navigator.userAgent));
-      const eligibleNativeScroll = (): boolean => prefersNativeScroll() && !adopted() && !fold.active && !scrollableMirror() && !wheelStateRef.current.omoQuestion;
+      const eligibleNativeScroll = (): boolean => prefersNativeScroll() && !host.hasAttribute("data-wide-grid") && !adopted() && !fold.active && !scrollableMirror() && !wheelStateRef.current.omoQuestion;
       const usesNativeScroll = (): boolean => term.nativeScrollActive && eligibleNativeScroll();
       const syncNativeScroll = (): void => { term.setNativeScroll(eligibleNativeScroll()); };
       syncNativeScrollRef.current = syncNativeScroll;
@@ -479,13 +489,14 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         host.toggleAttribute("data-adopted-grid", adopted());
         syncNativeScroll();
         const screen = term.element?.querySelector<HTMLElement>(".xterm-screen");
-        if (!(adopted() || m.keyboardHeld) || m.panned || !screen) return;
+        if (!(adopted() || m.keyboardHeld || fold.active) || m.panned || !screen) return;
         if (fold.active) {
           followFold();
           return;
         }
-        const row = term.rows > 0 ? screen.offsetHeight / term.rows : 0;
-        const cursorBottom = screen.offsetTop + (viewRows(term).cursorY + 1) * row;
+        const scale = parseFloat(term.element?.style.zoom ?? "") || 1;
+        const row = term.rows > 0 ? screen.offsetHeight * scale / term.rows : 0;
+        const cursorBottom = screen.offsetTop * scale + (viewRows(term).cursorY + 1) * row;
         const max = Math.max(0, host.scrollHeight - host.clientHeight);
         const beforeTop = host.scrollTop;
         layoutScroll(host, () => { host.scrollTop = cursorBottom <= host.clientHeight ? 0 : cursorBottom - row >= max ? max : cursorBottom - host.clientHeight; });
@@ -751,6 +762,7 @@ export function useTerminalMount(deps: TerminalMountDeps): void {
         fittedRef.current = () => {};
         inputViewportResize.dispose();
         frameResize.dispose();
+        delete host.dataset["gridSize"];
         inputScreenResize.disconnect();
         host.removeEventListener("scroll", syncInputViewport);
         entry.detachDeleteRepeat();

@@ -56,7 +56,7 @@ type TelemetrySourceSettings = Omit<Settings,
   | "claudeLaunchModel" | "claudeLaunchEffort" | "codexLaunchModel" | "codexLaunchEffort"
   | "piApprovals" | "agentPermissions" | "agentModels"
   | "followHerdrFocus" | "sidebarPeek" | "sidebarBackgroundWorkspaces" | "codexDrag" | "composerArtifacts" | "composerPasteSend" | "composerAttachLongPaste" | "composerBtw" | "terminalMirrorWrap" | "sidebarFilter" | "sidebarContext" | "sidebarAgentTree" | "sidebarHideAgentsList" | "sidebarListSwitch" | "sidebarLists" | "foldHelpers" | "pcLoad"
-  | "expandThinking" | "foldWork" | "customThemes" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "agentSort" | "terminalImages" | "terminalScrollbackMb" | "predictiveEcho" | "predictiveEchoUnderline" | "terminalRenderer" | "terminalAttachButton"
+  | "expandThinking" | "foldWork" | "customThemes" | "markdownStyle" | "autoTabNames" | "voiceEngine" | "agentGroups" | "agentGroupSort" | "agentSort" | "terminalImages" | "terminalMinCols" | "terminalScrollbackMb" | "predictiveEcho" | "predictiveEchoUnderline" | "terminalRenderer" | "terminalAttachButton"
   | "terminalKeyboardOnRequest" | "terminalFoldKeyBar" | "chatKeyRow" | "terminalDoubleTapPaste" | "keyBarHaptics" | "terminalSecretField" | "fileFontSize" | "fileFontBase" | "editTextFiles" | "reopenFileOnReturn" | "phoneTabs" | "workingStyle">;
 
 function differsFromDefault(value: unknown, defaultValue: unknown): boolean {
@@ -132,6 +132,7 @@ export const SETTING_SCOPE = {
   terminalFontSize: "device",
   terminalWheelSpeed: "device", terminalFontFamily: "device", paneClipboard: "device", releasePaneAway: "device",
   terminalImages: "device",
+  terminalMinCols: "device",
   terminalScrollbackMb: "device",
   predictiveEcho: "device",
   predictiveEchoUnderline: "device",
@@ -271,6 +272,7 @@ export const FOLD_WORK_STORAGE_KEY = "ovis:fold-work";
 /** Its own key: up to 0.5.0 every save wrote "ovis:terminal-images",
  *  false included, so a false there was not a choice; a true there was, and is still read. */
 export const TERMINAL_IMAGES_STORAGE_KEY = "ovis:terminal-pictures";
+const TERMINAL_MIN_COLS_KEY = "ovis:terminal-min-cols";
 export const TERMINAL_SCROLLBACK_STORAGE_KEY = "ovis:terminal-scrollback-mb";
 export const PREDICTIVE_ECHO_STORAGE_KEY = "ovis:terminal-predictive-echo";
 export const PREDICTIVE_ECHO_UNDERLINE_STORAGE_KEY = "ovis:terminal-predictive-echo-underline";
@@ -421,6 +423,7 @@ const SEPARATE_STORAGE_KEYS: readonly (readonly [keyof Settings, string])[] = [
   ["sidebarListSwitch", SIDEBAR_LIST_SWITCH_STORAGE_KEY],
   ["sidebarLists", SIDEBAR_LISTS_STORAGE_KEY],
   ["terminalImages", TERMINAL_IMAGES_STORAGE_KEY],
+  ["terminalMinCols", TERMINAL_MIN_COLS_KEY],
   ["terminalScrollbackMb", TERMINAL_SCROLLBACK_STORAGE_KEY],
   ["predictiveEcho", PREDICTIVE_ECHO_STORAGE_KEY],
   ["predictiveEchoUnderline", PREDICTIVE_ECHO_UNDERLINE_STORAGE_KEY],
@@ -460,7 +463,7 @@ export function loadSettings(): Settings {
   const barInMain = typeof main === "object" && main !== null && (Array.isArray((main as Record<string, unknown>)["keyBarItems"]) || Array.isArray((main as Record<string, unknown>)["keyBarExtras"]));
   const merged = stored.themes === null ? settings : sanitizeSettings({ ...settings, ...stored.themes });
   const voiceLanguage = readStorageJson(VOICE_LANGUAGE_STORAGE_KEY);
-  const { agentGroups, agentGroupSort, agentSort, phoneTabs, workingStyle, keyBarCustomStyle, voiceEngine, sidebarLists, terminalScrollbackMb, predictiveEcho } = sanitizeSettings({
+  const { agentGroups, agentGroupSort, agentSort, phoneTabs, workingStyle, keyBarCustomStyle, voiceEngine, sidebarLists, terminalMirrorWrap, terminalMinCols, terminalScrollbackMb, predictiveEcho } = sanitizeSettings({
     agentGroups: readStorageJson(AGENT_GROUPS_STORAGE_KEY),
     agentSort: readStorageJson(AGENT_SORT_STORAGE_KEY),
     sidebarLists: readStorageJson(SIDEBAR_LISTS_STORAGE_KEY),
@@ -469,6 +472,8 @@ export function loadSettings(): Settings {
     workingStyle: readStorageJson(WORKING_STYLE_STORAGE_KEY),
     keyBarCustomStyle: readStorageJson(KEY_BAR_CUSTOM_STYLE_STORAGE_KEY),
     voiceEngine: readStorageJson(VOICE_ENGINE_STORAGE_KEY),
+    terminalMirrorWrap: readStorageJson(MIRROR_WRAP_STORAGE_KEY),
+    terminalMinCols: readStorageJson(TERMINAL_MIN_COLS_KEY),
     terminalScrollbackMb: readStorageJson(TERMINAL_SCROLLBACK_STORAGE_KEY),
     predictiveEcho: readStorageJson(PREDICTIVE_ECHO_STORAGE_KEY),
   });
@@ -477,7 +482,7 @@ export function loadSettings(): Settings {
     ...readKeyBar(merged, barInMain),
     enterSends: readEnterSends(merged.enterSends),
     uiFontFamily: sanitizeFontFamily(readStorageJson(UI_FONT_STORAGE_KEY)),
-    terminalMirrorWrap: readChosen(MIRROR_WRAP_STORAGE_KEY),
+    terminalMirrorWrap,
     sidebarFilter: readBool(SIDEBAR_FILTER_STORAGE_KEY, DEFAULT_SETTINGS.sidebarFilter),
     pcLoad: readChosen(PC_LOAD_STORAGE_KEY),
     phoneTabs,
@@ -503,6 +508,7 @@ export function loadSettings(): Settings {
     sidebarHideAgentsList: readBool(SIDEBAR_HIDE_AGENTS_LIST_STORAGE_KEY, DEFAULT_SETTINGS.sidebarHideAgentsList),
     sidebarListSwitch: readBool(SIDEBAR_LIST_SWITCH_STORAGE_KEY, DEFAULT_SETTINGS.sidebarListSwitch),
     terminalImages: readChosen(TERMINAL_IMAGES_STORAGE_KEY) ?? (readChosen(LEGACY_TERMINAL_IMAGES_STORAGE_KEY) === true ? true : null),
+    terminalMinCols,
     terminalScrollbackMb,
     predictiveEcho,
     predictiveEchoUnderline: readBool(PREDICTIVE_ECHO_UNDERLINE_STORAGE_KEY, DEFAULT_SETTINGS.predictiveEchoUnderline),

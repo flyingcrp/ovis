@@ -35,6 +35,7 @@ export const SETTINGS_KO: Record<string, string> = {
   "Appearance": "모양",
   "Shown in dark mode": "다크 모드에서 표시됩니다",
   "Shown in light mode": "라이트 모드에서 표시됩니다",
+  "Choose a minimum number of columns on this device to show longer status lines. In the pane menu, wrap wide rows or keep the original width and swipe sideways.": "긴 상태 줄을 표시할 수 있도록 이 기기의 최소 열 수를 선택하세요. 창 메뉴에서 줄바꿈을 선택하거나 원래 너비를 유지하고 좌우로 스와이프할 수 있습니다.",
   "Terminal font size": "터미널 글자 크기",
   "Applied to every terminal pane": "모든 터미널 패널에 적용됩니다",
   "Decrease terminal font size": "터미널 글자 작게",

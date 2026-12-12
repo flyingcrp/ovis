@@ -52,6 +52,11 @@
   overscroll-behavior: contain;
 }
 
+.pane-terminal[data-wide-grid] {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
 .pane-terminal[data-adopted-grid] {
   overflow: auto;
 }

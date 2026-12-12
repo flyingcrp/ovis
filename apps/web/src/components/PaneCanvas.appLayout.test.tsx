@@ -165,9 +165,25 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
   it("gives a lone tab with no row (a cramped phone) the row's menu, for the header's More menu, and no pane ellipsis", async () => {
     phone = true;
     const itemsOf = await draw(TUI);
-    expect(itemsOf(snapshot.panes[0] as HerdrPane)).toEqual(["pane:p1", "pane:p2", "rename", "clear-name", "close", "new-terminal", "new-agent-tab", "rename-tab", "close-tab"]);
+    expect(itemsOf(snapshot.panes[0] as HerdrPane)).toEqual(["pane:p1", "pane:p2", "rename", "clear-name", "mirror-width", "close", "new-terminal", "new-agent-tab", "rename-tab", "close-tab"]);
     const heads = [...page.container.querySelectorAll('[class="pane-frame-head"]')];
     expect(heads.map((head) => head.parentElement?.getAttribute("data-layout-pane"))).toEqual(["p2"]);
+  });
+
+  it("offers live terminal size and all three wide-grid modes on phones", async () => {
+    phone = true;
+    await draw(TUI, snapshot, false, () => createElement("div", { "data-grid-size": "100 × 30" }));
+    const open = () => act(async () => { actions(snapshot.panes[0]!).find((item) => item.id === "mirror-width")!.run(); });
+    const option = (id: string) => document.querySelector<HTMLButtonElement>(`[data-item="${id}"]`)!;
+    await open();
+    expect(document.querySelector(".row-sheet")?.textContent).toContain("100 × 30");
+    await act(async () => option("smaller").click());
+    expect(document.querySelector(".row-sheet")?.textContent).toContain("12px");
+    for (const id of ["wrap", "original", "shrink", "auto"]) {
+      await act(async () => option(id).click());
+      await open();
+      expect(option(id).getAttribute("aria-pressed")).toBe("true");
+    }
   });
 
   const movable: SessionSnapshot = {
@@ -181,7 +197,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
   it("gives a lone one-pane tab with no row Move to workspace and Close tab, as the row's menu does", async () => {
     phone = true;
     const itemsOf = await draw(TUI, movable);
-    expect(itemsOf(movable.panes[0] as HerdrPane)).toEqual(["rename", "close", "new-terminal", "move-workspace", "new-agent-tab", "rename-tab", "close-tab"]);
+    expect(itemsOf(movable.panes[0] as HerdrPane)).toEqual(["rename", "mirror-width", "close", "new-terminal", "move-workspace", "new-agent-tab", "rename-tab", "close-tab"]);
   });
 
   it("names the tab in Move to workspace… and Close tab as the snapshot does now, so a rename that lands after they opened shows", async () => {
@@ -208,13 +224,13 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
   it("keeps a lone tab with no row on a PC the Herdr app lays out to Close tab, with no move or rename", async () => {
     phone = true;
     const itemsOf = await draw(APP_CORE, movable);
-    expect(itemsOf(movable.panes[0] as HerdrPane)).toEqual(["close", "new-terminal", "new-agent-tab", "close-tab"]);
+    expect(itemsOf(movable.panes[0] as HerdrPane)).toEqual(["mirror-width", "close", "new-terminal", "new-agent-tab", "close-tab"]);
   });
 
   it("gives a lone tab with no row on a core whose layout Ovis keeps the same menu as herdr's TUI", async () => {
     phone = true;
     const itemsOf = await draw(OVIS_CORE, movable);
-    expect(itemsOf(movable.panes[0] as HerdrPane)).toEqual(["rename", "close", "new-terminal", "move-workspace", "new-agent-tab", "rename-tab", "close-tab"]);
+    expect(itemsOf(movable.panes[0] as HerdrPane)).toEqual(["rename", "mirror-width", "close", "new-terminal", "move-workspace", "new-agent-tab", "rename-tab", "close-tab"]);
   });
 
   it("leaves no actions behind for the header's menu once the canvas is gone", async () => {
@@ -379,7 +395,7 @@ describe("the pane canvas on a PC the Herdr app lays out", () => {
     setSidebarPins(["local:p1"]);
     try {
       const itemsOf = await draw(TUI);
-      expect(itemsOf(snapshot.panes[0] as HerdrPane)).toEqual(["pane:p1", "pane:p2", "rename", "clear-name", "unlock", "new-terminal", "new-agent-tab", "rename-tab"]);
+      expect(itemsOf(snapshot.panes[0] as HerdrPane)).toEqual(["pane:p1", "pane:p2", "rename", "clear-name", "mirror-width", "unlock", "new-terminal", "new-agent-tab", "rename-tab"]);
       expect(itemsOf(snapshot.panes[1] as HerdrPane)).toContain("close");
       expect(itemsOf(snapshot.panes[1] as HerdrPane)).not.toContain("close-tab");
       phone = false;

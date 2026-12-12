@@ -33,6 +33,8 @@ import { APP_NAMES_KO } from "./i18n/app-names.ts";
  * braces keep their English names.
  */
 const BASE: Record<string, string> = {
+  "Terminal width": "터미널 너비",
+  "Fit screen": "화면에 맞춤",
   "Device {number}": "기기 {number}",
   "Last used {date}": "마지막 사용 {date}",
   "Last use unknown": "마지막 사용 기록 없음",

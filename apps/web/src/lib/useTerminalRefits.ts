@@ -37,6 +37,7 @@ export interface TerminalRefitsDeps {
   socketRef: RefObject<HerdrSocket | null>;
   termRef: RefObject<GhosttyTerminal | null>;
   terminalFontFamily: string;
+  terminalMinCols?: number;
   terminalFontSize: number;
 }
 
@@ -125,7 +126,7 @@ export function useTerminalRefits(deps: TerminalRefitsDeps): void {
     const pane = paneRef.current;
     if (pane && term && sizesPty() && inUse()) socketRef.current?.resize(pane, term.cols, term.rows, true);
     if (activeRef.current && (!autoSelected || peekRef.current !== null) && !coarseRef.current && !modalOpen() && !findOpenRef.current && !typeAheadFocused()) term?.focus();
-  }, [chatView]);
+  }, [chatView, deps.terminalMinCols]);
 
   const wasShown = useRef(shown);
   useEffect(() => {

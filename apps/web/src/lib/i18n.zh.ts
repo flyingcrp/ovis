@@ -37,6 +37,8 @@ import { APP_NAMES_ZH } from "./i18n/app-names.ts";
  * Placeholders in braces keep their English names.
  */
 const BASE: Record<string, string> = {
+  "Terminal width": "终端宽度",
+  "Fit screen": "适应屏宽",
   "Device {number}": "设备 {number}",
   "Last used {date}": "上次使用 {date}",
   "Last use unknown": "无使用记录",

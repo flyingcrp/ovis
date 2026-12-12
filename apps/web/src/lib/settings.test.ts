@@ -259,6 +259,14 @@ describe("saved theme migration", () => {
     expect(loadSettings().uiFontFamily).toBe("");
   });
 
+  it("stores the grid minimum and shrink mode on the device and rejects invalid widths", () => {
+    expect(loadSettings().terminalMinCols).toBe(0);
+    saveSettings(sanitizeSettings({ terminalMinCols: 100, terminalMirrorWrap: "shrink" }));
+    oldSaveSettings({ ...readOld(), terminalFontSize: 18 });
+    expect(loadSettings()).toMatchObject({ terminalMinCols: 100, terminalMirrorWrap: "shrink" });
+    expect(sanitizeSettings({ terminalMinCols: 9999 }).terminalMinCols).toBe(0);
+  });
+
   it("keeps the terminal's scrollback size in its own key, out of an old tab's whole-record save", () => {
     expect(loadSettings().terminalScrollbackMb).toBeNull();
     saveSettings(sanitizeSettings({ terminalScrollbackMb: 2 }));

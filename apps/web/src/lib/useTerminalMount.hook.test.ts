@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { act } from "react";
 import { viewRows } from "./terminalScreen.ts";
 import { dispatchTouch, PANE, terminalMountHarness, type LayoutBox } from "./useTerminalMount.fixture.ts";
@@ -6,6 +6,50 @@ import { predictionStatus } from "./predictionStatus.ts";
 
 describe("useTerminalMount follow-cursor typing re-engagement (#3329)", () => {
   const { mountTerminal, flushRaf } = terminalMountHarness();
+
+  it("applies a minimum to the PTY columns without narrowing larger screens or changing rows", async () => {
+    const { term, deps } = await mountTerminal({});
+    const measured = spyOn(term, "proposeDimensions").mockImplementation(() => ({ cols: 48, rows: 34 }));
+    try {
+      const fit = deps.fitRef.current!;
+      deps.minColsRef.current = 100;
+      fit.fit();
+      expect([term.cols, term.rows]).toEqual([100, 34]);
+      measured.mockImplementation(() => ({ cols: 132, rows: 34 }));
+      expect(fit.proposeDimensions()?.cols).toBe(132);
+      deps.minColsRef.current = 0;
+      measured.mockImplementation(() => ({ cols: 48, rows: 34 }));
+      fit.fit();
+      expect(term.cols).toBe(48);
+    } finally {
+      measured.mockRestore();
+    }
+  });
+
+  it("wraps the full status row, pans at original width and shrinks without changing the PTY", async () => {
+    const { host, term, deps, followCursorRef, receivePty } = await mountTerminal({
+      cols: 100, coarse: true, narrow: true, mirrorWrap: true, deps: { minColsRef: { current: 100 } },
+    });
+    followCursorRef.current();
+    await receivePty("x".repeat(65) + " Ctx: 42%");
+    expect(host.querySelector(".terminal-fold")?.textContent).toContain("Ctx: 42%");
+    deps.mirrorWrapRef.current = false;
+    followCursorRef.current();
+    expect(host.hasAttribute("data-folded")).toBe(false);
+    dispatchTouch(host, "touchstart", 310, 190, 100);
+    dispatchTouch(host, "touchmove", 150, 190, 120);
+    dispatchTouch(host, "touchend", 150, 190, 140);
+    expect(host.scrollLeft).toBe(160);
+    deps.mirrorWrapRef.current = "shrink";
+    followCursorRef.current();
+    expect(Number(term.element?.style.zoom)).toBeCloseTo(390 / 800);
+    expect(host.scrollLeft).toBe(0);
+    expect(term.cols).toBe(100);
+    deps.minColsRef.current = 0;
+    followCursorRef.current();
+    expect(host.hasAttribute("data-wide-grid")).toBe(false);
+    expect(term.element?.style.zoom).toBeFalsy();
+  });
 
   it("preserves manual horizontal scrollLeft during typing and IME composition while re-engaging vertical scrollTop (#1534)", async () => {
     const { host, term, receivePty } = await mountTerminal({ fixed: true, mirrorWrap: false, cols: 120, rows: 30 });

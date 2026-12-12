@@ -117,6 +117,7 @@ export interface Settings {
   customThemes: CustomThemes;
   markdownStyle: MarkdownStyle;
   terminalFontSize: number;
+  terminalMinCols: number;
   /** mouse reports sent to herdr per wheel event in the terminal: 1 is what xterm sends by itself */
   terminalWheelSpeed: number;
   /** the history a herdr-core terminal pane keeps on this device, in MB (one of TERMINAL_SCROLLBACK_MB_CHOICES); a
@@ -158,7 +159,7 @@ export interface Settings {
    *  another device gave the pty) is drawn folded to the screen's width (lib/terminalFold.ts); false draws
    *  the grid at its original width, panned sideways. The name and its `ovis:mirror-wrap` key are kept from
    *  when only mirrors folded, so a choice made then still holds. */
-  terminalMirrorWrap: boolean | null;
+  terminalMirrorWrap: boolean | "shrink" | null;
   /** a desktop tab out of use for a moment detaches its pane (PaneTerminal's release) and only watches it, so herdr's own
    *  window keeps the pane at its size; paused where the server cannot watch. */
   releasePaneAway: boolean;
@@ -295,6 +296,7 @@ export const DEFAULT_SETTINGS: Settings = {
   customThemes: NO_CUSTOM_THEMES,
   markdownStyle: DEFAULT_MARKDOWN_STYLE,
   terminalFontSize: 13,
+  terminalMinCols: 0,
   terminalWheelSpeed: 1,
   terminalFontFamily: "",
   paneClipboard: true,

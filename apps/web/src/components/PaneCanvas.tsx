@@ -1,6 +1,6 @@
 import { tally, usageCounters } from "../lib/usageCounters.ts";
 import { createContext, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type DragEvent, type MouseEvent, type MutableRefObject, type PointerEvent, type ReactNode } from "react";
-import { ArchiveRestore, Bot, Columns2, Ellipsis, Eraser, Folder, FolderInput, Import, LockOpen, Maximize2, Minimize2, MoveHorizontal, Pencil, Plus, Rows2, ArrowLeftRight, Terminal, TextSearch, TextWrap, X } from "lucide-react";
+import { Minus, Scaling, ArchiveRestore, Bot, Columns2, Ellipsis, Eraser, Folder, FolderInput, Import, LockOpen, Maximize2, Minimize2, MoveHorizontal, Pencil, Plus, Rows2, ArrowLeftRight, Terminal, TextSearch, TextWrap, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import type { HerdrPane, HerdrTab, PaneLayoutSnapshot, SessionSnapshot } from "../../../../packages/protocol/protocol.ts";
 import { MAX_LABEL_CHARS } from "../../../../packages/protocol/labels.ts";
@@ -18,6 +18,7 @@ import { layoutCells, zoomMode } from "../lib/layoutMap.ts";
 import { CRAMPED_QUERY, layoutTopology, paneContextPress, paneFieldTarget, paneInput, SOLO_PANE_QUERY, soloPane, splitPath, splitRatioAt, tabRowHidden } from "../lib/paneCanvas.ts";
 import { rosterPanes } from "../lib/dagPane.ts";
 import { useT } from "../lib/i18n.ts";
+import { TERMINAL_FONT_MAX, TERMINAL_FONT_MIN } from "../lib/settings-sanitize.ts";
 import { useSettings } from "../lib/settings.ts";
 import { MIRROR_WRAP_QUERY, wideGridKey, wideGrids } from "../lib/terminalFold.ts";
 import { userErrorMessage, type UserError } from "../lib/userError.ts";
@@ -110,6 +111,7 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
     submits.reconcile(live);
     for (const id of lastCells.current.keys()) if (!live.has(id)) lastCells.current.delete(id);
   }, [snapshot, submits]);
+  const [widthMenu, setWidthMenu] = useState<{ anchor: HTMLElement; paneId: string } | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [renaming, setRenaming] = useState<HerdrPane | null>(null);
   const [renamingTab, setRenamingTab] = useState<HerdrTab | null>(null);
@@ -171,7 +173,7 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
     return () => { alive.current = false; cancelDrag(); };
   }, []);
   useEffect(() => { cancelDrag(); }, [topology]);
-  useEffect(() => { setMenu(null); setRenaming(null); setRenamingTab(null); setMovingTab(null); setBringing(null); setClosingTab(null); setClosing(null); setError(null); renameDrafts.current.clear(); }, [presented?.tab_id]);
+  useEffect(() => { setMenu(null); setWidthMenu(null); setRenaming(null); setRenamingTab(null); setMovingTab(null); setBringing(null); setClosingTab(null); setClosing(null); setError(null); renameDrafts.current.clear(); }, [presented?.tab_id]);
   useLayoutEffect(() => {
     if (renameRequest === null || !loneRowHidden || !appLayout.rename || !presented) return;
     const tab = snapshot?.tabs.find((entry) => entry.tab_id === presented.tab_id);
@@ -338,9 +340,11 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
     return [
       ...(search ? [{ id: "search-conversation", label: t("Search conversation"), icon: TextSearch, run: search }] : []),
       ...layoutItems(target, use),
-      ...(mirrored || wideGrid.has(wideGridKey(machineId, target.pane_id)) ? [{ id: "mirror-width", label: t(mirrorWraps ? "Original width" : "Wrap to screen"),
-        icon: mirrorWraps ? MoveHorizontal : TextWrap,
-        run: () => updateSettings({ terminalMirrorWrap: !mirrorWraps }) }] : []),
+      ...(narrowScreen || mirrored || settings.terminalMinCols > 0 || wideGrid.has(wideGridKey(machineId, target.pane_id))
+        ? [{ id: "mirror-width", label: t("Terminal width"), icon: MoveHorizontal, run: () => {
+          const anchor = menu?.anchor ?? document.querySelector<HTMLElement>(".header-more-button") ?? canvas.current;
+          if (anchor) setWidthMenu({ anchor, paneId: target.pane_id });
+        } }] : []),
       ...(onRecoverUnsent && paneLifetimes.unsent().length > 0 ? [{ id: "recover-unsent", label: t("Recover unsent text"), icon: ArchiveRestore, run: () => onRecoverUnsent(target) }] : []),
       ...(paneLocked(target.pane_id)
         ? [{ id: "unlock", label: t("Unlock agent"), icon: LockOpen, disabled: watching, run: () => {
@@ -520,6 +524,8 @@ export function PaneCanvas({ snapshot, pane, selectedPaneId, onSelect, onChanged
         }} />;
     })}
     {error && <div className="pane-canvas-error" role="alert">{error.message}{error.detail !== null && <><br /><code>{error.detail}</code></>}<button className="icon-button" aria-label={t("Dismiss")} onClick={() => setError(null)}><X /></button></div>}
+    {widthMenu && <TerminalWidthMenu anchor={widthMenu.anchor} paneId={widthMenu.paneId} canvas={canvas.current}
+      mode={mirrorWraps} fixed={mirrored || watching || (settings.terminalMinCols === 0 && wideGrid.has(wideGridKey(machineId, widthMenu.paneId)))} onClose={() => setWidthMenu(null)} />}
     {menu && target && <RowMenu anchor={menu.anchor} point={menu.point} restoreFocusTo={menu.previousFocus} title={t("Pane actions for {name}", { name: displayPaneTitle(target) })}
         header={<span className="pane-frame-menu-target">{displayPaneTitle(target)}</span>} items={items} onClose={closeMenu} />}
     {renaming && <RenameDialog title={`${t("Rename pane")} · ${displayPaneTitle(renaming)}`} field={t("Pane name")} initial={renameDrafts.current.get(`pane:${renaming.pane_id}`) ?? renaming.label ?? ""} placeholder={displayPaneTitle(renaming)} maxLength={80}
@@ -592,4 +598,38 @@ function RenameDialog({ title, field, initial, placeholder, maxLength, required,
       </form>
     </div>
   </div>, document.body);
+}
+
+function TerminalWidthMenu({ anchor, paneId, canvas, mode, fixed, onClose }: {
+  anchor: HTMLElement; paneId: string; canvas: HTMLElement | null; mode: boolean | "shrink"; fixed: boolean; onClose: () => void;
+}) {
+  const t = useT();
+  const { settings, update } = useSettings();
+  const size = settings.terminalFontSize;
+  const [grid, setGrid] = useState("");
+  useLayoutEffect(() => {
+    const host = Array.from(canvas?.querySelectorAll<HTMLElement>("[data-layout-pane]") ?? [])
+      .find((node) => node.dataset["layoutPane"] === paneId)?.querySelector<HTMLElement>("[data-grid-size]");
+    if (!host) return;
+    const read = (): void => setGrid(host.dataset["gridSize"] ?? "");
+    read();
+    const observer = new window.MutationObserver(read);
+    observer.observe(host, { attributes: true, attributeFilter: ["data-grid-size"] });
+    return () => observer.disconnect();
+  }, [canvas, paneId]);
+  const auto = !fixed && settings.terminalMinCols === 0;
+  const select = (terminalMirrorWrap: boolean | "shrink"): void => {
+    update({ terminalMirrorWrap, ...(auto ? { terminalMinCols: 100 } : {}) });
+  };
+  const title = t("Text size · {size}px", { size });
+  const detail = grid ? t("Grid: {size}", { size: grid }) : "";
+  const items: RowMenuItem[] = [
+    { id: "smaller", label: t("Smaller font"), icon: Minus, disabled: size <= TERMINAL_FONT_MIN, keepOpen: true, run: () => update({ terminalFontSize: size - 1 }) },
+    { id: "larger", label: t("Larger font"), icon: Plus, disabled: size >= TERMINAL_FONT_MAX, keepOpen: true, run: () => update({ terminalFontSize: size + 1 }) },
+    { id: "wrap", label: t("Wrap to screen"), icon: TextWrap, divider: true, checked: !auto && mode === true, run: () => select(true) },
+    { id: "original", label: t("Original width"), icon: MoveHorizontal, checked: !auto && mode === false, run: () => select(false) },
+    { id: "shrink", label: t("Shrink to fit"), icon: Scaling, checked: !auto && mode === "shrink", run: () => select("shrink") },
+  ];
+  if (!fixed) items.push({ id: "auto", label: t("Fit screen"), icon: Terminal, checked: auto, run: () => update({ terminalMinCols: 0 }) });
+  return <RowMenu anchor={anchor} title={title} subtitle={detail} header={<span className="pane-frame-menu-target">{title} {detail}</span>} items={items} onClose={onClose} />;
 }

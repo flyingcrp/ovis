@@ -5,7 +5,7 @@ import { viewRows, type ScreenCell, type ScreenLine, type ScreenRows } from "./t
 import { GHOSTTY_DREW_EVENT } from "./ghostty/viewMoved.ts";
 
 /*
- * The folded view of a grid wider than its screen that this browser does not size. A Windows PC's
+ * The folded view of a grid wider than its screen, including a user-selected minimum width. A Windows PC's
  * herdr has no terminal attach, so the bridge repaints the pane at the pane's own size on that PC
  * (apps/host/terminal/mirror.ts) and a phone cannot resize it; an attached pane a phone only watches, or holds
  * under its keyboard, is drawn at the pty's grid, which another device sized. Drawn as it is, every
@@ -320,9 +320,9 @@ export interface TerminalFold {
 export type FoldLinkTarget = { url: string } | { row: number; col: number };
 
 export interface TerminalFoldOptions {
-  /** the grid is not this browser's to size: a mirror, a grid it watches, or one held at another device's size */
+  /** the grid can exceed the viewport because of a minimum width or a size held by another device */
   foreign: () => boolean;
-  wrap: () => boolean;
+  wrap: () => boolean | "shrink";
   onWide: (wide: boolean) => void;
   onDrawn: () => void;
   onTap: () => void;
@@ -352,11 +352,11 @@ export function createTerminalFold(term: GhosttyTerminal, host: HTMLElement, { f
   let active = false;
 
   const screen = (): HTMLElement | null => term.element?.querySelector<HTMLElement>(".xterm-screen") ?? null;
-  const wider = (): boolean => {
+  const gridWidth = (): number => {
     const grid = screen();
-    if (!grid || !term.element || host.clientWidth === 0) return false;
+    if (!grid || !term.element || host.clientWidth === 0) return 0;
     const style = getComputedStyle(term.element);
-    return grid.offsetWidth + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) > host.clientWidth + 1;
+    return grid.offsetWidth + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
   };
   const cursorRow = (): HTMLDivElement | undefined => rows[Math.min(reader().cursorY, rows.length - 1)];
   const cursorBottom = (): number | null => {
@@ -441,9 +441,17 @@ export function createTerminalFold(term: GhosttyTerminal, host: HTMLElement, { f
     onDrawn();
   };
   const sync = (): void => {
-    const wide = foreign() && wider();
+    const width = foreign() ? gridWidth() : 0;
+    const wide = width > host.clientWidth + 1;
+    const mode = wrap();
+    // Layout dimensions stay in grid pixels under CSS zoom, so repeated fits never compound.
+    const zoom = wide && mode === "shrink" ? String(host.clientWidth / width) : "";
+    if (term.element && term.element.style.zoom !== zoom) {
+      term.element.style.zoom = zoom;
+      host.scrollLeft = 0;
+    }
     onWide(wide);
-    const next = wide && wrap();
+    const next = wide && mode === true;
     if (next === active) {
       if (active) draw(0, term.rows - 1);
       return;
@@ -548,6 +556,8 @@ export function createTerminalFold(term: GhosttyTerminal, host: HTMLElement, { f
       view.removeEventListener("wheel", wheel);
       view.remove();
       host.removeAttribute("data-folded");
+      host.removeAttribute("data-wide-grid");
+      if (term.element) term.element.style.zoom = "";
       if (term.element) { term.element.style.top = ""; term.element.style.left = ""; term.element.scrollLeft = 0; }
     },
   };

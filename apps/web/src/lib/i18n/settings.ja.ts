@@ -35,6 +35,7 @@ export const SETTINGS_JA: Record<string, string> = {
   "Appearance": "外観",
   "Shown in dark mode": "ダークモードで表示されます",
   "Shown in light mode": "ライトモードで表示されます",
+  "Choose a minimum number of columns on this device to show longer status lines. In the pane menu, wrap wide rows or keep the original width and swipe sideways.": "長いステータス行を表示するため、この端末の最小列数を選びます。ペインメニューで折り返すか、元の幅のまま横にスワイプできます。",
   "Terminal font size": "ターミナルのフォントサイズ",
   "Applied to every terminal pane": "すべてのターミナルペインに適用されます",
   "Decrease terminal font size": "ターミナルの文字を小さく",

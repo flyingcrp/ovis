@@ -44,6 +44,7 @@ export const TERMINAL_FONT_MIN = 9;
 export const TERMINAL_FONT_MAX = 22;
 export const TERMINAL_WHEEL_SPEED_MIN = 1;
 export const TERMINAL_WHEEL_SPEED_MAX = 10;
+export const TERMINAL_MIN_COLS = [0, 80, 100, 120] as const;
 /** the amounts of terminal history Settings offers, in MB: 2 is about 1,800 rows of 120 columns, 50 about 48,000 */
 export const TERMINAL_SCROLLBACK_MB_CHOICES: readonly number[] = [2, 5, 10, 20, 50];
 
@@ -133,6 +134,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     uiFontFamily: sanitizeFontFamily(record["uiFontFamily"]),
     paneClipboard: typeof record["paneClipboard"] === "boolean" ? record["paneClipboard"] : DEFAULT_SETTINGS.paneClipboard,
     terminalImages: typeof record["terminalImages"] === "boolean" ? record["terminalImages"] : null,
+    terminalMinCols: TERMINAL_MIN_COLS.find((cols) => cols === record["terminalMinCols"]) ?? DEFAULT_SETTINGS.terminalMinCols,
     terminalScrollbackMb: typeof record["terminalScrollbackMb"] === "number" && TERMINAL_SCROLLBACK_MB_CHOICES.includes(record["terminalScrollbackMb"]) ? record["terminalScrollbackMb"] : null,
     predictiveEcho: PREDICTIVE_ECHO_CHOICES.includes(record["predictiveEcho"] as PredictiveEcho) ? record["predictiveEcho"] as PredictiveEcho : DEFAULT_SETTINGS.predictiveEcho,
     predictiveEchoUnderline: record["predictiveEchoUnderline"] !== false,
@@ -144,7 +146,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     terminalDoubleTapPaste: record["terminalDoubleTapPaste"] === true,
     keyBarHaptics: record["keyBarHaptics"] === true,
     terminalSecretField: typeof record["terminalSecretField"] === "boolean" ? record["terminalSecretField"] : null,
-    terminalMirrorWrap: typeof record["terminalMirrorWrap"] === "boolean" ? record["terminalMirrorWrap"] : null,
+    terminalMirrorWrap: record["terminalMirrorWrap"] === "shrink" || typeof record["terminalMirrorWrap"] === "boolean" ? record["terminalMirrorWrap"] : null,
     releasePaneAway: typeof record["releasePaneAway"] === "boolean" ? record["releasePaneAway"] : DEFAULT_SETTINGS.releasePaneAway,
     followHerdrFocus: typeof record["followHerdrFocus"] === "boolean" ? record["followHerdrFocus"] : DEFAULT_SETTINGS.followHerdrFocus,
     codexDrag: record["codexDrag"] === true,

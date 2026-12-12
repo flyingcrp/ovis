@@ -35,6 +35,7 @@ export const SETTINGS_ZH: Record<string, string> = {
   "Appearance": "外观",
   "Shown in dark mode": "在深色模式下显示",
   "Shown in light mode": "在浅色模式下显示",
+  "Choose a minimum number of columns on this device to show longer status lines. In the pane menu, wrap wide rows or keep the original width and swipe sideways.": "设置此设备的终端最小列数，让较长的状态行显示更多内容。在窗格菜单中可选择按屏幕宽度换行，或按原始宽度显示并左右滑动。",
   "Terminal font size": "终端字号",
   "Applied to every terminal pane": "应用于所有终端窗格",
   "Decrease terminal font size": "减小终端字号",

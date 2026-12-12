@@ -358,7 +358,13 @@ export function createTouchSelection(m: TerminalMount) {
       host.scrollBy(fold.active ? 0 : across, delta);
       return;
     }
-    if (scrollableMirror() && !fold.active && across !== 0) host.scrollBy(across, 0);
+    if (!fold.active && across !== 0 && (scrollableMirror() || host.hasAttribute("data-wide-grid"))) {
+      host.scrollBy(across, 0);
+      if (Math.abs(across) > Math.abs(delta)) {
+        touchVelocity.reset();
+        return;
+      }
+    }
     const state = touchScrollState();
     if (state.mode !== touchMode) {
       touchMode = state.mode;
