@@ -1208,8 +1208,10 @@ plugin; a browser stays on the relay.
   relay channel and the reconnect lands on that carrier, which nobody is told of as a lost carrier. A
   stream is never moved: the switch is a reconnect like any other. A failure before the PC answers
   falls back to the relay silently; a refusal by the PC (a removed device) is final as over the
-  relay. The carriers are saved with the pairing for the next start. A browser has no such socket
-  and always uses the relay.
+  relay. The phone saves the carriers with the pairing or, for an account PC, with the current
+  sign-in on this device. Until the account PC first answers, the phone can try addresses from a
+  saved pairing with the same PC key. Each authenticated answer replaces the list, even when empty.
+  A browser has no such socket and always uses the relay.
 - **Said where it is.** While the relay is on, Settings → PCs & devices → More → Devices and
   access shows **Direct connection** with its one switch, which governs the home network and the Tailscale
   listener together, and one line: off, "Relay connections stay on the relay."; on, that the Ovis

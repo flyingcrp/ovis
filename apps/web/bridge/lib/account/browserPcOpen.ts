@@ -10,7 +10,7 @@ import { askRefusingPcVersion } from "../relay/pcVersion.ts";
 import { pcRemoval, type PcRemoval } from "../relay/removedPcs.ts";
 import { accountKeyFailure, offerOf } from "../relay/shellState.ts";
 import type { openRelayTransport } from "../relay/transport.ts";
-import { accountDevice, withAccountDevice } from "./accountDevice.ts";
+import { accountDeviceStore } from "./accountDevice.ts";
 import type { ListedAccountPc } from "./accountListing.ts";
 
 const NO_SAVED: readonly RelayDevice[] = [];
@@ -48,7 +48,7 @@ export function browserPcOpen(store: AccountStore = indexedAccountStore, open?: 
     const offer = { v: 1 as const, server_id: serverId, relay: pc.relay, server_public_key: bound.serverPublicKey, ...(pc.name ? { name: pc.name } : {}) };
     try {
       return await connect(offer, {
-        store: withAccountDevice(devices, accountDevice(offer, key.key)),
+        store: accountDeviceStore(store, devices, offer, key, pc.saved?.serverPublicKey === bound.serverPublicKey ? pc.saved.direct : undefined),
         accountOpensAll: true,
         label: thisDeviceLabel(),
         signal,

@@ -148,6 +148,8 @@ export interface SignInKey {
   readonly account: string;
   readonly sign_in_id: string;
   readonly key: AccountKey;
+  /** Local AUTH_OK hints by PC for this sign-in only. An empty list supersedes an older pairing's addresses. */
+  readonly direct_by_pc?: Readonly<Record<string, { readonly server_public_key: string; readonly carriers: readonly string[] }>>;
   /** its place in the account's order; null while the service has not confirmed the registration */
   readonly no: number | null;
 }
